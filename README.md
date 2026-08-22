@@ -34,7 +34,7 @@ package `bin`; first installs of a new package may need:
 
 ```toml
 [tools]
-"npm:@ramarivera/fractalglow" = { version = "0.1.0", allow_low_downloads = true }
+"npm:@ramarivera/fractalglow" = { version = "0.1.1", allow_low_downloads = true }
 ```
 
 From this repo, without publishing:
@@ -46,7 +46,7 @@ npm i -g .
 
 ### Trusted publishing
 
-`0.1.0` is on npm. Later versions go through GitHub Actions: bump
+Published on npm. Later versions go through GitHub Actions: bump
 `package.json`, tag `vX.Y.Z`, push the tag.
 
 On npm, add a GitHub Actions trusted publisher:

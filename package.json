@@ -1,6 +1,6 @@
 {
   "name": "@ramarivera/fractalglow",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Glamorous OMP-backed chat CLI. aichat-shaped, glow markdown, Julia wait.",
   "type": "module",
   "bin": {
