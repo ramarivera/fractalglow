@@ -1,0 +1,19 @@
+{
+  "name": "chatoy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "chatoy": "./src/main.ts"
+  },
+  "scripts": {
+    "start": "bun run src/main.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@oh-my-pi/pi-coding-agent": "17.4.2"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.3"
+  }
+}

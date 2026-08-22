@@ -1,0 +1,19 @@
+schema: spec-driven
+
+context: |
+  Chatoy is a Bun TypeScript CLI: aichat-shaped chat on Oh My Pi's
+  createAgentSession, with Charm-like inline rendering (rainbow while a
+  line streams, Glamour/glow when a turn settles, Lip Gloss chips).
+  Runtime is Bun 1.3.14. Auth comes from ~/.omp/agent via discoverAuthStorage.
+  Default model is romp luna/o (omp-gateway/openai-codex/gpt-5.6-luna).
+  Tests use a fake engine; live OMP calls are opt-in.
+  Charm Go libraries are not imported. Glow 2.1.2 is the markdown renderer
+  binary. Spring physics is a small in-repo Harmonica equivalent.
+
+rules:
+  proposal:
+    - Keep proposals under 500 words
+    - Always include a Non-goals section in design.md
+  tasks:
+    - Break tasks into chunks of max 2 hours
+    - Every behavior task names its unit test file
