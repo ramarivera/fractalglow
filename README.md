@@ -17,6 +17,48 @@ Charm's Go libraries are not imported. Glow is the markdown binary. Spring
 physics is a tiny Harmonica equivalent in `src/spring.ts`. The fractal is a
 rotating Julia set (`src/fractal.ts`) rendered with truecolor half-blocks.
 
+## Install
+
+Runtime is [Bun](https://bun.sh) (`>=1.3.14`). Markdown uses the `glow`
+binary.
+
+```bash
+npm i -g @ramarivera/fractalglow
+# or
+mise use -g bun
+mise use -g npm:@ramarivera/fractalglow
+```
+
+That puts a `fractalglow` command on PATH. mise's npm backend shims the
+package `bin`; first installs of a new package may need:
+
+```toml
+[tools]
+"npm:@ramarivera/fractalglow" = { version = "0.1.0", allow_low_downloads = true }
+```
+
+From this repo, without publishing:
+
+```bash
+npm i -g .
+# or: bun link
+```
+
+### Trusted publishing
+
+`0.1.0` is on npm. Later versions go through GitHub Actions: bump
+`package.json`, tag `vX.Y.Z`, push the tag.
+
+On npm, add a GitHub Actions trusted publisher:
+
+- Owner/repo: `ramarivera/fractalglow`
+- Workflow filename: `publish.yml`
+- No environment
+
+Do not add `NPM_TOKEN`. `.github/workflows/publish.yml` uses OIDC
+(`id-token: write`) and `--provenance`, and skips if that version
+already exists.
+
 ## Setup
 
 ```bash
@@ -48,11 +90,6 @@ complete, `:::` multiline, Ctrl+R history search.
 `fractalglow` is `styles/fractalglow.json`. Roles live in
 `~/.config/fractalglow/roles/<name>.md`.
 
-## Star-compass exceptions
+## License
 
-| Default | Deviation | Rationale | Accepted |
-| --- | --- | --- | --- |
-| golden-project Copier fullstack | Bun CLI | not a product web app | 2026-08-22 |
-| Ink TUI | line-oriented ANSI + glow | stream/fade must stay testable without React | 2026-08-22 |
-| Charm Go imports | glow binary + in-repo spring/julia | engine is Bun OMP | 2026-08-22 |
-| Entire `{repo}-entire-history` | deferred | extra private repo not created this pass | 2026-08-22 |
+MIT. See `LICENSE`.
