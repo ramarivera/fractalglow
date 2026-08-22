@@ -1,5 +1,6 @@
 export interface MarkdownRenderer {
   render(markdown: string, width: number): Promise<string>;
+  setStyle?(style: string): void;
 }
 
 export function extractCode(markdown: string): string {
@@ -18,15 +19,20 @@ export class GlowMarkdown implements MarkdownRenderer {
   constructor(
     private readonly glowBin = "glow",
     private readonly run: (cmd: string[], input: string) => Promise<string> = runGlow,
+    public style = "dark",
   ) {}
+
+  setStyle(style: string): void {
+    this.style = style;
+  }
 
   async render(markdown: string, width: number): Promise<string> {
     const w = Math.max(20, Math.min(width, 120));
-    return this.run([this.glowBin, "-s", "dark", "-w", String(w)], markdown);
+    return this.run([this.glowBin, "-s", this.style, "-w", String(w)], markdown);
   }
 }
 
-async function runGlow(cmd: string[], input: string): Promise<string> {
+export async function runGlow(cmd: string[], input: string): Promise<string> {
   const proc = Bun.spawn(cmd, {
     stdin: "pipe",
     stdout: "pipe",

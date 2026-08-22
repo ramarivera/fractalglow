@@ -1,10 +1,21 @@
 import type { ChatEngine, ChatEvent, ChatRequest } from "./engine.ts";
 
 export class FakeEngine implements ChatEngine {
-  constructor(private readonly chunks: string[]) {}
+  private turn = 0;
+  private readonly turns: string[][];
+  lastPrompt = "";
+  lastRequest: ChatRequest | undefined;
 
-  async *stream(_request: ChatRequest): AsyncIterable<ChatEvent> {
-    for (const text of this.chunks) {
+  constructor(chunks: string[] | string[][]) {
+    this.turns = Array.isArray(chunks[0]) ? (chunks as string[][]) : [chunks as string[]];
+  }
+
+  async *stream(request: ChatRequest): AsyncIterable<ChatEvent> {
+    this.lastRequest = request;
+    this.lastPrompt = request.prompt;
+    const chunks = this.turns[Math.min(this.turn, this.turns.length - 1)] ?? [];
+    this.turn++;
+    for (const text of chunks) {
       yield { type: "text_delta", text };
     }
     yield { type: "done" };

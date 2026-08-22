@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appendTurn, formatHistoryPrompt, listSessions, loadSession, sessionName } from "./sessions.ts";
+import { appendTurn, dropLastTurn, formatHistoryPrompt, listSessions, loadSession, sessionName } from "./sessions.ts";
 
 test("empty dir lists nothing", async () => {
   const dir = await mkdtemp(join(tmpdir(), "fractalglow-"));
@@ -37,4 +37,12 @@ test("unnamed session becomes default", () => {
   expect(sessionName(true, false)).toBe("default");
   expect(sessionName("demo", false)).toBe("demo");
   expect(sessionName("demo", true)).toBeUndefined();
+});
+
+test("dropLastTurn rewrites the jsonl", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "fractalglow-"));
+  await appendTurn("demo", "a", "1", dir);
+  await appendTurn("demo", "b", "2", dir);
+  const left = await dropLastTurn("demo", dir);
+  expect(left.map((row) => row.text)).toEqual(["a", "1"]);
 });

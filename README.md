@@ -38,6 +38,16 @@ After a turn, chips accept `1` retry, `2` shorter, `q` quit, or a mouse
 click on the same labels. `-s demo` writes `~/.local/share/fractalglow/sessions/demo.jsonl`
 and reloads it on the next call.
 
+Bare TTY `fractalglow` is a REPL: `.file`, `.undo`, `.copy`, `.set`, tab
+complete, `:::` multiline, Ctrl+R history search.
+
+`-e` generates a command, prints `$ cmd`, then `y` run / `r` revise /
+`n` skip. `--dry-run` and `-e -c` print only. Non-TTY never spawns.
+
+`--style`/`--theme` is a glow style name or JSON path. Default
+`fractalglow` is `styles/fractalglow.json`. Roles live in
+`~/.config/fractalglow/roles/<name>.md`.
+
 ## Star-compass exceptions
 
 | Default | Deviation | Rationale | Accepted |

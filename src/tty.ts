@@ -49,19 +49,14 @@ export function queryCursorPosition(
   });
 }
 
-export async function readTerminalEvent(
-  input: NodeJS.ReadStream,
-  output: NodeJS.WriteStream,
-): Promise<string | null> {
-  if (!input.isTTY || !output.isTTY) return null;
-  output.write(ENABLE_MOUSE);
+export async function readRawEvent(input: NodeJS.ReadStream): Promise<string | null> {
+  if (!input.isTTY) return null;
   input.setRawMode?.(true);
   input.resume();
   try {
     let buffer = "";
     for await (const chunk of input) {
       buffer += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
-      if (buffer.includes("\u0003")) return null;
       const taken = consumeInput(buffer);
       if (taken.event) return taken.event;
       buffer = taken.rest;
@@ -69,6 +64,20 @@ export async function readTerminalEvent(
     return null;
   } finally {
     input.setRawMode?.(false);
+  }
+}
+
+export async function readTerminalEvent(
+  input: NodeJS.ReadStream,
+  output: NodeJS.WriteStream,
+): Promise<string | null> {
+  if (!input.isTTY || !output.isTTY) return null;
+  output.write(ENABLE_MOUSE);
+  try {
+    const event = await readRawEvent(input);
+    if (event === "\u0003") return null;
+    return event;
+  } finally {
     output.write(DISABLE_MOUSE);
   }
 }

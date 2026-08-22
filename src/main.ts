@@ -1,12 +1,20 @@
 #!/usr/bin/env bun
-import { helpText, parseArgs, ParseError } from "./cli.ts";
+import { helpText, parseArgs, ParseError, VERSION } from "./cli.ts";
 import { FakeEngine } from "./engine-fake.ts";
 import { startFractalWait } from "./fractal.ts";
-import { GlowMarkdown, IdentityMarkdown } from "./markdown.ts";
-import { runChat } from "./run.ts";
+import { GlowMarkdown, IdentityMarkdown, runGlow } from "./markdown.ts";
+import { runChat, type Io } from "./run.ts";
 import { defaultDataDir, listSessions } from "./sessions.ts";
 import { buildOmpSessionOptions } from "./engine-omp.ts";
-import { queryCursorPosition, readTerminalEvent } from "./tty.ts";
+import { runShell } from "./execute.ts";
+import { queryCursorPosition, readRawEvent, readTerminalEvent } from "./tty.ts";
+import { readLineTty } from "./editor.ts";
+import { completeRepl, runRepl, wantsRepl } from "./repl.ts";
+import { listRoles } from "./roles.ts";
+import { defaultConfigDir } from "./paths.ts";
+import { resolveStyle } from "./style.ts";
+import { copyText } from "./clipboard.ts";
+import { appendHistoryLine, loadHistory } from "./history.ts";
 
 async function readStdin(): Promise<string | undefined> {
   if (process.stdin.isTTY) return undefined;
@@ -29,6 +37,10 @@ async function main(): Promise<void> {
     process.stdout.write(helpText());
     return;
   }
+  if (args.version) {
+    process.stdout.write(`fractalglow ${VERSION}\n`);
+    return;
+  }
   if (args.demoFractal) {
     const wait = startFractalWait((text) => process.stdout.write(text), {
       width: process.stdout.columns || 80,
@@ -47,13 +59,19 @@ async function main(): Promise<void> {
       history: [],
       codeOnly: false,
     });
+    const style = await resolveStyle(args.style);
     process.stdout.write(
-      `model: ${args.model}\nthinking: ${args.thinking}\nrestrictToolNames: ${options.restrictToolNames}\nenableMCP: ${options.enableMCP}\n`,
+      `model: ${args.model}\nthinking: ${args.thinking}\nstyle: ${style}\nrestrictToolNames: ${options.restrictToolNames}\nenableMCP: ${options.enableMCP}\n`,
     );
     return;
   }
   if (args.listSessions) {
     const names = await listSessions();
+    for (const name of names) process.stdout.write(`${name}\n`);
+    return;
+  }
+  if (args.listRoles) {
+    const names = await listRoles();
     for (const name of names) process.stdout.write(`${name}\n`);
     return;
   }
@@ -68,27 +86,52 @@ async function main(): Promise<void> {
     return;
   }
 
+  const style = await resolveStyle(args.style);
   const markdown =
     process.env.FRACTALGLOW_MARKDOWN === "identity" || process.env.CHATOY_MARKDOWN === "identity"
       ? new IdentityMarkdown()
-      : new GlowMarkdown();
+      : new GlowMarkdown("glow", runGlow, style);
   const tty = Boolean(process.stdin.isTTY && process.stdout.isTTY);
-  await runChat(
-    args,
-    engine,
-    markdown,
-    {
-      write: (text) => process.stdout.write(text),
-      width: process.stdout.columns || 80,
-      stdinText: await readStdin(),
-      animate: Boolean(process.stdout.isTTY),
-      readKey: tty
-        ? () => readTerminalEvent(process.stdin, process.stdout)
-        : undefined,
-      queryCursor: tty ? () => queryCursorPosition(process.stdin, process.stdout) : undefined,
-    },
-    defaultDataDir(),
-  );
+  const stdinText = await readStdin();
+  const dataDir = defaultDataDir();
+  const configDir = defaultConfigDir();
+  const write = (text: string) => process.stdout.write(text);
+  const hist = tty ? await loadHistory(dataDir) : [];
+  const roleNames = tty ? await listRoles(configDir) : [];
+  const sessionNames = tty ? await listSessions(dataDir) : [];
+  const io: Io = {
+    write,
+    width: process.stdout.columns || 80,
+    stdinText,
+    animate: Boolean(process.stdout.isTTY),
+    readKey: tty ? () => readTerminalEvent(process.stdin, process.stdout) : undefined,
+    readLine: tty
+      ? async (prompt = "> ") => {
+          const line = await readLineTty(
+            () => readRawEvent(process.stdin),
+            write,
+            hist,
+            (buffer) => completeRepl(buffer, { roles: roleNames, sessions: sessionNames }),
+            prompt,
+          );
+          if (line?.trim()) {
+            hist.push(line);
+            await appendHistoryLine(line, dataDir);
+          }
+          return line;
+        }
+      : undefined,
+    queryCursor: tty ? () => queryCursorPosition(process.stdin, process.stdout) : undefined,
+    runCommand: (command) => runShell(command),
+    copy: (text) => copyText(text),
+  };
+
+  if (wantsRepl(args, tty, stdinText)) {
+    await runRepl(args, engine, markdown, io, { configDir, dataDir });
+    return;
+  }
+
+  await runChat(args, engine, markdown, io, dataDir, { configDir });
 }
 
 async function makeOmp() {

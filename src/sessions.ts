@@ -1,4 +1,4 @@
-import { mkdir, readdir, appendFile, readFile } from "node:fs/promises";
+import { mkdir, readdir, appendFile, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ChatTurn } from "./engine.ts";
 
@@ -65,6 +65,26 @@ export function sessionName(session: string | true | undefined, noSession: boole
   if (noSession) return undefined;
   if (session === true) return "default";
   return session;
+}
+
+export async function writeSession(
+  name: string,
+  records: SessionRecord[],
+  dataDir = defaultDataDir(),
+): Promise<string> {
+  const file = sessionPath(name, dataDir);
+  await mkdir(join(dataDir, "sessions"), { recursive: true });
+  const body = records.map((record) => JSON.stringify(record)).join("\n");
+  await writeFile(file, body ? `${body}\n` : "");
+  return file;
+}
+
+export async function dropLastTurn(name: string, dataDir = defaultDataDir()): Promise<SessionRecord[]> {
+  const records = await loadSession(name, dataDir);
+  if (records.at(-1)?.role === "assistant") records.pop();
+  if (records.at(-1)?.role === "user") records.pop();
+  await writeSession(name, records, dataDir);
+  return records;
 }
 
 export async function listSessions(dataDir = defaultDataDir()): Promise<string[]> {

@@ -10,14 +10,26 @@ import { extractCode } from "./markdown.ts";
 import { DEFAULT_CHIPS, actionFromInput, layoutChips, renderChipRow } from "./chips.ts";
 import { appendTurn, loadSession, sessionName } from "./sessions.ts";
 import { cursorHome, fadeFrames, replaceBlockPacket, shouldFade } from "./fade.ts";
+import { EXECUTE_CHIPS, executeSystemPrompt, extractCommand } from "./execute.ts";
+import type { ShellResult } from "./execute.ts";
+import { applyRolePrompt, loadRole } from "./roles.ts";
 
 export type Io = {
   write: (text: string) => void;
   width: number;
   stdinText?: string;
   readKey?: () => Promise<string | null>;
+  readLine?: (prompt?: string) => Promise<string | null>;
   queryCursor?: () => Promise<{ x: number; y: number } | null>;
   animate?: boolean;
+  runCommand?: (command: string) => Promise<ShellResult>;
+  copy?: (text: string) => Promise<boolean>;
+  showChips?: boolean;
+};
+
+export type RunExtras = {
+  seedHistory?: ChatTurn[];
+  configDir?: string;
 };
 
 export type RunResult = {
@@ -28,6 +40,10 @@ export type RunResult = {
   action?: string;
   sessionFile?: string;
   turns: number;
+  command?: string;
+  executed?: boolean;
+  exitCode?: number;
+  history: ChatTurn[];
 };
 
 export async function loadFiles(paths: string[]): Promise<string> {
@@ -118,13 +134,32 @@ export async function runChat(
   markdown: MarkdownRenderer,
   io: Io,
   dataDir?: string,
+  extras: RunExtras = {},
 ): Promise<RunResult> {
   const attached = args.files.length > 0 ? await loadFiles(args.files) : "";
-  const original = [joinPrompt(args.messages, io.stdinText), attached].filter(Boolean).join("\n\n");
+  let original = [joinPrompt(args.messages, io.stdinText), attached].filter(Boolean).join("\n\n");
   if (!original) throw new Error("prompt required");
 
   const name = sessionName(args.session, args.noSession);
-  const history: ChatTurn[] = name ? await loadSession(name, dataDir) : [];
+  const history: ChatTurn[] = extras.seedHistory ?? (name ? await loadSession(name, dataDir) : []);
+
+  let model = args.model;
+  let thinking = args.thinking;
+  let systemPrompt = args.execute
+    ? [executeSystemPrompt(), args.systemPrompt].filter(Boolean).join("\n\n")
+    : args.systemPrompt;
+  if (args.role && !args.execute) {
+    const role = await loadRole(args.role, extras.configDir);
+    if (role.model) model = role.model;
+    if (role.thinking) thinking = role.thinking;
+    const applied = applyRolePrompt(role, original);
+    original = applied.prompt;
+    if (applied.systemPrompt) {
+      systemPrompt = [applied.systemPrompt, args.systemPrompt].filter(Boolean).join("\n\n");
+    } else {
+      systemPrompt = args.systemPrompt;
+    }
+  }
 
   let prompt = original;
   let lastText = "";
@@ -134,15 +169,18 @@ export async function runChat(
   let action: string | undefined;
   let sessionFile: string | undefined;
   let turns = 0;
+  let command: string | undefined;
+  let executed = false;
+  let exitCode: number | undefined;
 
   while (prompt) {
     const streamed = await streamOnce(
       engine,
       {
         prompt,
-        systemPrompt: args.systemPrompt,
-        model: args.model,
-        thinking: args.thinking,
+        systemPrompt,
+        model,
+        thinking,
         files: args.files,
         sessionId: name,
         history,
@@ -170,7 +208,38 @@ export async function runChat(
       sessionFile = await appendTurn(name, prompt, assembled, dataDir);
     }
 
-    if (args.code) break;
+    if (args.execute) {
+      command = extractCommand(assembled);
+      io.write(`\n$ ${command}\n`);
+      const canRun = Boolean(io.readKey) && !args.dryRun && !args.code;
+      if (canRun) {
+        const cursor = await io.queryCursor?.();
+        const chipY = cursor ? Math.max(1, cursor.y - 1) : 1;
+        const boxes = layoutChips(EXECUTE_CHIPS, 1, chipY);
+        io.write(`${renderChipRow(boxes)}\n`);
+        const key = await io.readKey?.();
+        action = key ? actionFromInput(EXECUTE_CHIPS, boxes, key) ?? undefined : undefined;
+        if (action === "run" && io.runCommand) {
+          const result = await io.runCommand(command);
+          executed = true;
+          exitCode = result.code;
+          if (result.stdout) io.write(result.stdout);
+          if (result.stderr) io.write(result.stderr);
+          break;
+        }
+        if (action === "revise") {
+          const revision = (await io.readLine?.("revise: "))?.trim();
+          if (revision) {
+            prompt = `${original}\n${revision}`;
+            original = prompt;
+            continue;
+          }
+        }
+      }
+      break;
+    }
+
+    if (args.code || io.showChips === false) break;
     const cursor = await io.queryCursor?.();
     const chipY = cursor ? Math.max(1, cursor.y - 1) : 1;
     const boxes = layoutChips(DEFAULT_CHIPS, 1, chipY);
@@ -190,5 +259,9 @@ export async function runChat(
     action,
     sessionFile,
     turns,
+    command,
+    executed,
+    exitCode,
+    history,
   };
 }
