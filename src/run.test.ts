@@ -44,6 +44,44 @@ test("session persist", async () => {
   expect(result.sessionFile).toContain("demo.jsonl");
 });
 
+test("retry chip runs a second turn then quit", async () => {
+  const keys = ["1", "q"];
+  const result = await runChat(
+    parseArgs(["--no-session", "hi"]),
+    new FakeEngine(["pong"]),
+    new IdentityMarkdown(),
+    { write: () => {}, width: 80, readKey: async () => keys.shift() ?? null },
+  );
+  expect(result.turns).toBe(2);
+  expect(result.action).toBe("quit");
+});
+
+test("session history is passed into the engine", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "fractalglow-"));
+  await runChat(
+    parseArgs(["-s", "demo", "hi"]),
+    new FakeEngine(["pong"]),
+    new IdentityMarkdown(),
+    { write: () => {}, width: 80 },
+    dir,
+  );
+  let historyLen = -1;
+  const engine = new FakeEngine(["ok"]);
+  const orig = engine.stream.bind(engine);
+  engine.stream = async function* (request) {
+    historyLen = request.history.length;
+    yield* orig(request);
+  };
+  await runChat(
+    parseArgs(["-s", "demo", "again"]),
+    engine,
+    new IdentityMarkdown(),
+    { write: () => {}, width: 80 },
+    dir,
+  );
+  expect(historyLen).toBe(2);
+});
+
 test("file attach is in the prompt path", async () => {
   const dir = await mkdtemp(join(tmpdir(), "fractalglow-"));
   const file = join(dir, "note.md");

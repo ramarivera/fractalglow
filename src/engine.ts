@@ -3,6 +3,11 @@ export type ChatEvent =
   | { type: "done" }
   | { type: "error"; message: string };
 
+export type ChatTurn = {
+  role: "user" | "assistant";
+  text: string;
+};
+
 export type ChatRequest = {
   prompt: string;
   systemPrompt?: string;
@@ -10,6 +15,7 @@ export type ChatRequest = {
   thinking: string;
   files: string[];
   sessionId?: string;
+  history: ChatTurn[];
   codeOnly: boolean;
 };
 

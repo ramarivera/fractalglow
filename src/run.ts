@@ -1,20 +1,22 @@
 import { readFile } from "node:fs/promises";
-import type { ChatEngine } from "./engine.ts";
+import type { ChatEngine, ChatTurn } from "./engine.ts";
 import type { ParsedArgs } from "./cli.ts";
 import { joinPrompt } from "./cli.ts";
-import { emptyStream, finishTurn, ingestDelta } from "./stream.ts";
+import { emptyStream, ingestDelta } from "./stream.ts";
 import { visibleLineCount } from "./rainbow.ts";
 import { fractalLine, startFractalWait } from "./fractal.ts";
-import { createSpring, stepSpring } from "./spring.ts";
 import type { MarkdownRenderer } from "./markdown.ts";
+import { extractCode } from "./markdown.ts";
 import { DEFAULT_CHIPS, actionFromInput, layoutChips, renderChipRow } from "./chips.ts";
-import { appendTurn } from "./sessions.ts";
+import { appendTurn, loadSession, sessionName } from "./sessions.ts";
+import { cursorHome, fadeFrames, replaceBlockPacket, shouldFade } from "./fade.ts";
 
 export type Io = {
   write: (text: string) => void;
   width: number;
   stdinText?: string;
   readKey?: () => Promise<string | null>;
+  queryCursor?: () => Promise<{ x: number; y: number } | null>;
   animate?: boolean;
 };
 
@@ -25,6 +27,7 @@ export type RunResult = {
   faded: boolean;
   action?: string;
   sessionFile?: string;
+  turns: number;
 };
 
 export async function loadFiles(paths: string[]): Promise<string> {
@@ -35,6 +38,80 @@ export async function loadFiles(paths: string[]): Promise<string> {
   return bodies.join("\n");
 }
 
+export function nextPrompt(action: string, original: string): string | null {
+  if (action === "quit") return null;
+  if (action === "retry") return original;
+  if (action === "shorter") return "Make that shorter.";
+  return null;
+}
+
+async function streamOnce(
+  engine: ChatEngine,
+  request: Parameters<ChatEngine["stream"]>[0],
+  io: Io,
+  noStream: boolean,
+): Promise<{ assembled: string; writtenLines: number; atNewline: boolean }> {
+  let stream = emptyStream();
+  let assembled = "";
+  let writtenLines = 0;
+  let atNewline = true;
+  const wait = io.animate ? startFractalWait(io.write, { width: io.width }) : null;
+  let firstToken = true;
+  try {
+    for await (const event of engine.stream(request)) {
+      if (event.type === "error") throw new Error(event.message);
+      if (event.type !== "text_delta") continue;
+      if (firstToken) {
+        wait?.stop();
+        firstToken = false;
+      }
+      assembled += event.text;
+      if (noStream) continue;
+      const tick = ingestDelta(stream, event.text);
+      stream = tick.state;
+      for (const item of tick.ticks) {
+        if (item.type === "line") {
+          io.write(`${fractalLine(item.text, assembled.length / 24)}\n`);
+          writtenLines++;
+          atNewline = true;
+        } else if (item.type === "open" && item.text.length > 0) {
+          io.write(`\r${fractalLine(item.text, assembled.length / 24)}\u001b[K`);
+          if (atNewline) writtenLines++;
+          atNewline = false;
+        }
+      }
+    }
+  } finally {
+    wait?.stop();
+  }
+  return { assembled, writtenLines, atNewline };
+}
+
+async function settleTurn(
+  assembled: string,
+  writtenLines: number,
+  atNewline: boolean,
+  markdown: MarkdownRenderer,
+  io: Io,
+  codeOnly: boolean,
+): Promise<{ faded: boolean; glowLines: number; painted: number; display: string }> {
+  const glowRaw = await markdown.render(assembled, io.width);
+  const display = codeOnly ? extractCode(assembled) : glowRaw;
+  const glowLines = visibleLineCount(display);
+  const faded = writtenLines > 0 && shouldFade(assembled, display);
+  const home = cursorHome(writtenLines, atNewline);
+  if (writtenLines === 0 || codeOnly) {
+    io.write(`\n${display}\n`);
+  } else if (faded) {
+    for (const frame of fadeFrames(assembled, display)) {
+      io.write(replaceBlockPacket(frame, home));
+    }
+  } else {
+    io.write(replaceBlockPacket(display, home));
+  }
+  return { faded, glowLines, painted: writtenLines, display };
+}
+
 export async function runChat(
   args: ParsedArgs,
   engine: ChatEngine,
@@ -43,79 +120,75 @@ export async function runChat(
   dataDir?: string,
 ): Promise<RunResult> {
   const attached = args.files.length > 0 ? await loadFiles(args.files) : "";
-  const prompt = [joinPrompt(args.messages, io.stdinText), attached].filter(Boolean).join("\n\n");
-  if (!prompt && !args.listModels && !args.listSessions && !args.info && !args.help) {
-    throw new Error("prompt required");
-  }
+  const original = [joinPrompt(args.messages, io.stdinText), attached].filter(Boolean).join("\n\n");
+  if (!original) throw new Error("prompt required");
 
-  let stream = emptyStream();
-  let assembled = "";
-  const request = {
-    prompt,
-    systemPrompt: args.systemPrompt,
-    model: args.model,
-    thinking: args.thinking,
-    files: args.files,
-    sessionId: typeof args.session === "string" ? args.session : undefined,
-    codeOnly: args.code,
-  };
+  const name = sessionName(args.session, args.noSession);
+  const history: ChatTurn[] = name ? await loadSession(name, dataDir) : [];
 
-  const wait = io.animate ? startFractalWait(io.write, { width: io.width }) : null;
-  let firstToken = true;
-  try {
-    if (args.noStream) {
-      for await (const event of engine.stream(request)) {
-        if (event.type === "text_delta") assembled += event.text;
-        if (event.type === "error") throw new Error(event.message);
-      }
-    } else {
-      for await (const event of engine.stream(request)) {
-        if (event.type === "error") throw new Error(event.message);
-        if (event.type !== "text_delta") continue;
-        if (firstToken) {
-          wait?.stop();
-          firstToken = false;
-        }
-        assembled += event.text;
-        const tick = ingestDelta(stream, event.text);
-        stream = tick.state;
-        const open = tick.ticks.find((item) => item.type === "open");
-        if (open && open.type === "open") {
-          io.write(`\r${fractalLine(open.text, assembled.length / 24)}`);
-        }
-      }
-    }
-  } finally {
-    wait?.stop();
-  }
-
-  const finished = finishTurn(stream);
-  const markdownSource = assembled || finished.markdown;
-  const painted = visibleLineCount(markdownSource);
-  const glow = await markdown.render(markdownSource, io.width);
-  const glowLines = visibleLineCount(glow);
-  const faded = painted === glowLines && painted > 0;
-  if (faded) {
-    const spring = createSpring();
-    let state = { pos: 0, vel: 0 };
-    for (let i = 0; i < 8; i++) {
-      state = stepSpring(spring, state, 1, 1 / 30);
-    }
-  }
-  io.write(`\n${glow}\n`);
-
+  let prompt = original;
+  let lastText = "";
+  let lastPainted = 0;
+  let lastGlowLines = 0;
+  let faded = false;
   let action: string | undefined;
-  if (!args.code) {
-    const boxes = layoutChips(DEFAULT_CHIPS, 1, glowLines + 2);
+  let sessionFile: string | undefined;
+  let turns = 0;
+
+  while (prompt) {
+    const streamed = await streamOnce(
+      engine,
+      {
+        prompt,
+        systemPrompt: args.systemPrompt,
+        model: args.model,
+        thinking: args.thinking,
+        files: args.files,
+        sessionId: name,
+        history,
+        codeOnly: args.code,
+      },
+      io,
+      args.noStream,
+    );
+    const assembled = streamed.assembled;
+    const settled = await settleTurn(
+      assembled,
+      streamed.writtenLines,
+      streamed.atNewline,
+      markdown,
+      io,
+      args.code,
+    );
+    lastText = settled.display;
+    lastPainted = settled.painted;
+    lastGlowLines = settled.glowLines;
+    faded = settled.faded;
+    turns++;
+    history.push({ role: "user", text: prompt }, { role: "assistant", text: assembled });
+    if (name) {
+      sessionFile = await appendTurn(name, prompt, assembled, dataDir);
+    }
+
+    if (args.code) break;
+    const cursor = await io.queryCursor?.();
+    const chipY = cursor ? Math.max(1, cursor.y - 1) : 1;
+    const boxes = layoutChips(DEFAULT_CHIPS, 1, chipY);
     io.write(`${renderChipRow(boxes)}\n`);
     const key = await io.readKey?.();
-    if (key) action = actionFromInput(DEFAULT_CHIPS, boxes, key) ?? undefined;
+    if (!key) break;
+    action = actionFromInput(DEFAULT_CHIPS, boxes, key) ?? undefined;
+    prompt = action ? nextPrompt(action, original) : null;
+    if (prompt) io.write("\n");
   }
 
-  let sessionFile: string | undefined;
-  if (!args.noSession && typeof args.session === "string") {
-    sessionFile = await appendTurn(args.session, prompt, markdownSource, dataDir);
-  }
-
-  return { text: markdownSource, paintedLines: painted, glowLines, faded, action, sessionFile };
+  return {
+    text: lastText,
+    paintedLines: lastPainted,
+    glowLines: lastGlowLines,
+    faded,
+    action,
+    sessionFile,
+    turns,
+  };
 }

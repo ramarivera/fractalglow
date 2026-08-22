@@ -10,6 +10,7 @@ test("fake engine streams then done", async () => {
     model: "x",
     thinking: "low",
     files: [],
+    history: [],
     codeOnly: false,
   })) {
     events.push(event);

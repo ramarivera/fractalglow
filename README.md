@@ -34,6 +34,10 @@ bun run src/main.ts -m omp-gateway/openai-codex/gpt-5.6-luna --thinking low "hel
 `luna/o` needs `OMP_AUTH_GATEWAY_TOKEN` (see `.env.example`). Direct Codex
 models use OMP AuthStorage only.
 
+After a turn, chips accept `1` retry, `2` shorter, `q` quit, or a mouse
+click on the same labels. `-s demo` writes `~/.local/share/fractalglow/sessions/demo.jsonl`
+and reloads it on the next call.
+
 ## Star-compass exceptions
 
 | Default | Deviation | Rationale | Accepted |

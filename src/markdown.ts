@@ -2,6 +2,12 @@ export interface MarkdownRenderer {
   render(markdown: string, width: number): Promise<string>;
 }
 
+export function extractCode(markdown: string): string {
+  const blocks = [...markdown.matchAll(/```(?:[^\n]*)\n([\s\S]*?)```/g)].map((match) => match[1].replace(/\n$/, ""));
+  if (blocks.length > 0) return blocks.join("\n\n");
+  return markdown;
+}
+
 export class IdentityMarkdown implements MarkdownRenderer {
   async render(markdown: string, _width: number): Promise<string> {
     return markdown;

@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { GlowMarkdown, IdentityMarkdown } from "./markdown.ts";
+import { extractCode, GlowMarkdown, IdentityMarkdown } from "./markdown.ts";
+
+test("extractCode pulls fenced bodies", () => {
+  expect(extractCode("say\n```ts\nconst x = 1\n```\n")).toBe("const x = 1");
+});
 
 test("identity renderer returns source", async () => {
   expect(await new IdentityMarkdown().render("# hi", 80)).toBe("# hi");

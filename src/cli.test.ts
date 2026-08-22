@@ -28,3 +28,7 @@ test("join stdin", () => {
 test("demo fractal flag", () => {
   expect(parseArgs(["--demo-fractal"]).demoFractal).toBe(true);
 });
+
+test("session flag without name", () => {
+  expect(parseArgs(["-s", "--no-stream", "hi"]).session).toBe(true);
+});

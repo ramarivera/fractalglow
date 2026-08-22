@@ -6,6 +6,7 @@ import { GlowMarkdown, IdentityMarkdown } from "./markdown.ts";
 import { runChat } from "./run.ts";
 import { defaultDataDir, listSessions } from "./sessions.ts";
 import { buildOmpSessionOptions } from "./engine-omp.ts";
+import { queryCursorPosition, readTerminalEvent } from "./tty.ts";
 
 async function readStdin(): Promise<string | undefined> {
   if (process.stdin.isTTY) return undefined;
@@ -43,6 +44,7 @@ async function main(): Promise<void> {
       thinking: args.thinking,
       prompt: "",
       files: [],
+      history: [],
       codeOnly: false,
     });
     process.stdout.write(
@@ -70,6 +72,7 @@ async function main(): Promise<void> {
     process.env.FRACTALGLOW_MARKDOWN === "identity" || process.env.CHATOY_MARKDOWN === "identity"
       ? new IdentityMarkdown()
       : new GlowMarkdown();
+  const tty = Boolean(process.stdin.isTTY && process.stdout.isTTY);
   await runChat(
     args,
     engine,
@@ -79,6 +82,10 @@ async function main(): Promise<void> {
       width: process.stdout.columns || 80,
       stdinText: await readStdin(),
       animate: Boolean(process.stdout.isTTY),
+      readKey: tty
+        ? () => readTerminalEvent(process.stdin, process.stdout)
+        : undefined,
+      queryCursor: tty ? () => queryCursorPosition(process.stdin, process.stdout) : undefined,
     },
     defaultDataDir(),
   );

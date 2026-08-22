@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appendTurn, listSessions } from "./sessions.ts";
+import { appendTurn, formatHistoryPrompt, listSessions, loadSession, sessionName } from "./sessions.ts";
 
 test("empty dir lists nothing", async () => {
   const dir = await mkdtemp(join(tmpdir(), "fractalglow-"));
@@ -16,4 +16,25 @@ test("appendTurn writes user and assistant records", async () => {
   expect(text).toContain('"role":"user"');
   expect(text).toContain('"role":"assistant"');
   expect(await listSessions(dir)).toEqual(["demo"]);
+  const loaded = await loadSession("demo", dir);
+  expect(loaded).toHaveLength(2);
+  expect(loaded[0].role).toBe("user");
+});
+
+test("history prompt prepends prior turns", () => {
+  expect(
+    formatHistoryPrompt(
+      [
+        { role: "user", text: "hi" },
+        { role: "assistant", text: "pong" },
+      ],
+      "again",
+    ),
+  ).toBe("User: hi\n\nAssistant: pong\n\nUser: again");
+});
+
+test("unnamed session becomes default", () => {
+  expect(sessionName(true, false)).toBe("default");
+  expect(sessionName("demo", false)).toBe("demo");
+  expect(sessionName("demo", true)).toBeUndefined();
 });

@@ -1,5 +1,6 @@
 import type { ChatEngine, ChatEvent, ChatRequest } from "./engine.ts";
 import { DEFAULT_MODEL, DEFAULT_THINKING } from "./cli.ts";
+import { formatHistoryPrompt } from "./sessions.ts";
 
 export type OmpSessionOptions = {
   toolNames: string[];
@@ -81,7 +82,7 @@ export class OmpEngine implements ChatEngine {
       }
     });
 
-    const running = session.prompt(request.prompt).then(
+    const running = session.prompt(formatHistoryPrompt(request.history, request.prompt)).then(
       () => {
         finished = true;
       },
