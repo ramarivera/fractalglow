@@ -30,10 +30,10 @@ async function main(): Promise<void> {
   }
   if (args.demoFractal) {
     const wait = startFractalWait((text) => process.stdout.write(text), {
-      width: process.stdout.columns || 64,
-      rows: 8,
+      width: process.stdout.columns || 80,
+      rows: 14,
     });
-    await Bun.sleep(1600);
+    await Bun.sleep(5000);
     wait.stop();
     return;
   }

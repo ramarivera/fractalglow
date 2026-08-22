@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import {
+  cardSize,
   fractalLine,
+  iterColor,
   juliaEscape,
   juliaSeed,
   renderFractalFrame,
@@ -23,10 +25,21 @@ test("rotating seed moves", () => {
 });
 
 test("frame has requested rows and truecolor cells", () => {
-  const frame = renderFractalFrame({ width: 16, rows: 4, time: 0.4 });
+  const frame = renderFractalFrame({ width: 40, rows: 4, time: 0.4, cardWidth: 16 });
   expect(frame.split("\n")).toHaveLength(4);
   expect(frame).toContain("\u001b[38;2;");
-  expect(stripAnsi(frame).replace(/\n/g, "")).toHaveLength(16 * 4);
+  expect(frame.match(/▀/g)?.length).toBe(16 * 4);
+});
+
+test("palette stays dark at the interior and warms at the edge", () => {
+  const inside = iterColor(96);
+  const edge = iterColor(8);
+  expect(inside[0] + inside[1] + inside[2]).toBeLessThan(40);
+  expect(edge[0]).toBeGreaterThan(inside[0]);
+});
+
+test("card is centered in a wider terminal", () => {
+  expect(cardSize(80, 52)).toEqual({ width: 52, pad: 14 });
 });
 
 test("frames at different times are not identical", () => {
@@ -60,5 +73,8 @@ test("wait handle paints then clears", () => {
   expect(handle.frames).toBe(2);
   handle.stop();
   expect(writes.some((chunk) => chunk.includes("▀"))).toBe(true);
-  expect(writes.at(-1)).toContain("\u001b[J");
+  expect(writes[0]).toContain("\u001b[?25l");
+  expect(writes[0]).toContain("\u001b[?2026h");
+  expect(writes.at(-1)).toContain("\u001b[?25h");
+  expect(writes.join("")).not.toContain("\u001b[J");
 });
