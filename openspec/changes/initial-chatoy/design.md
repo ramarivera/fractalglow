@@ -20,7 +20,7 @@ match the look with ANSI + a `glow` subprocess + an in-repo spring.
 - Importing Charm Go libraries or spawning Gum
 - Full Bubble Tea program
 - golden-project Copier (fullstack) or Ink as the stream renderer
-- Entire checkpoint remote (deferred; needs `chatoy-entire-history`)
+- Entire checkpoint remote (deferred; needs `fractalglow-entire-history`)
 
 ## Decisions
 

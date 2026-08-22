@@ -3,7 +3,8 @@ import type { ChatEngine } from "./engine.ts";
 import type { ParsedArgs } from "./cli.ts";
 import { joinPrompt } from "./cli.ts";
 import { emptyStream, finishTurn, ingestDelta } from "./stream.ts";
-import { rainbowLine, visibleLineCount } from "./rainbow.ts";
+import { visibleLineCount } from "./rainbow.ts";
+import { fractalLine, startFractalWait } from "./fractal.ts";
 import { createSpring, stepSpring } from "./spring.ts";
 import type { MarkdownRenderer } from "./markdown.ts";
 import { DEFAULT_CHIPS, actionFromInput, layoutChips, renderChipRow } from "./chips.ts";
@@ -14,6 +15,7 @@ export type Io = {
   width: number;
   stdinText?: string;
   readKey?: () => Promise<string | null>;
+  animate?: boolean;
 };
 
 export type RunResult = {
@@ -58,23 +60,33 @@ export async function runChat(
     codeOnly: args.code,
   };
 
-  if (args.noStream) {
-    for await (const event of engine.stream(request)) {
-      if (event.type === "text_delta") assembled += event.text;
-      if (event.type === "error") throw new Error(event.message);
-    }
-  } else {
-    for await (const event of engine.stream(request)) {
-      if (event.type === "error") throw new Error(event.message);
-      if (event.type !== "text_delta") continue;
-      assembled += event.text;
-      const tick = ingestDelta(stream, event.text);
-      stream = tick.state;
-      const open = tick.ticks.find((item) => item.type === "open");
-      if (open && open.type === "open") {
-        io.write(`\r${rainbowLine(open.text)}`);
+  const wait = io.animate ? startFractalWait(io.write, { width: io.width }) : null;
+  let firstToken = true;
+  try {
+    if (args.noStream) {
+      for await (const event of engine.stream(request)) {
+        if (event.type === "text_delta") assembled += event.text;
+        if (event.type === "error") throw new Error(event.message);
+      }
+    } else {
+      for await (const event of engine.stream(request)) {
+        if (event.type === "error") throw new Error(event.message);
+        if (event.type !== "text_delta") continue;
+        if (firstToken) {
+          wait?.stop();
+          firstToken = false;
+        }
+        assembled += event.text;
+        const tick = ingestDelta(stream, event.text);
+        stream = tick.state;
+        const open = tick.ticks.find((item) => item.type === "open");
+        if (open && open.type === "open") {
+          io.write(`\r${fractalLine(open.text, assembled.length / 24)}`);
+        }
       }
     }
+  } finally {
+    wait?.stop();
   }
 
   const finished = finishTurn(stream);

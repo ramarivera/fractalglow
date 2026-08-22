@@ -8,7 +8,11 @@ export type SessionRecord = {
 };
 
 export function defaultDataDir(): string {
-  return process.env.CHATOY_DATA_DIR ?? join(process.env.HOME ?? ".", ".local/share/chatoy");
+  return (
+    process.env.FRACTALGLOW_DATA_DIR ??
+    process.env.CHATOY_DATA_DIR ??
+    join(process.env.HOME ?? ".", ".local/share/fractalglow")
+  );
 }
 
 export function sessionPath(name: string, dataDir = defaultDataDir()): string {

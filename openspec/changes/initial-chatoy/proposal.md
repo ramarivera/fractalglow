@@ -6,7 +6,7 @@ stream, glow markdown at rest, clickable chips) and no alt-screen TUI.
 
 ## What Changes
 
-- New `chatoy` CLI with the useful aichat surface: prompt args, stdin,
+- New `fractalglow` CLI with the useful aichat surface: prompt args, stdin,
   `--model`, `--thinking`, `--prompt` (system), sessions, `--no-stream`,
   `--code`, `--file`, `--list-models`, `--list-sessions`, `--info`.
 - Inference engine is OMP `createAgentSession` (stripped: no MCP, no
@@ -30,7 +30,7 @@ stream, glow markdown at rest, clickable chips) and no alt-screen TUI.
 
 ## Impact
 
-New repo `ramarivera/chatoy` (private). Depends on `@oh-my-pi/pi-coding-agent`
+New repo `ramarivera/fractalglow` (private). Depends on `@oh-my-pi/pi-coding-agent`
 17.4.2, OMP auth in `~/.omp/agent`, optional `OMP_AUTH_GATEWAY_TOKEN` for
 `luna/o`, and `glow` 2.1.2 on PATH for markdown. No Postgres, no Ink, no
 Charm Go imports.

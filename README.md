@@ -1,19 +1,21 @@
-# chatoy
+# fractalglow
 
 Glamorous OMP-backed chat. aichat-shaped CLI, `createAgentSession` engine,
-rainbow while a line is open, [glow](https://github.com/charmbracelet/glow)
-when the turn settles, Lip-Gloss-like chips you can type or click.
+Julia-set wait animation, fractal coloring on the live line,
+[glow](https://github.com/charmbracelet/glow) when the turn settles, chips
+you can type or click.
 
-Other name ideas that lost: **afterglow**, **gumball**.
+Was briefly named chatoy. Also considered: **afterglow**, **gumball**.
 
 ## Why not aichat / omp -p
 
-aichat talks to OpenRouter. Chatoy reuses `~/.omp/agent` auth (romp `luna/o`
-by default). `omp -p` is a 192MB coding agent; stripped `createAgentSession`
-one-shots are ~1s.
+aichat talks to OpenRouter. fractalglow reuses `~/.omp/agent` auth (romp
+`luna/o` by default). `omp -p` is a 192MB coding agent; stripped
+`createAgentSession` one-shots are ~1s.
 
 Charm's Go libraries are not imported. Glow is the markdown binary. Spring
-physics is a tiny Harmonica equivalent in `src/spring.ts`.
+physics is a tiny Harmonica equivalent in `src/spring.ts`. The fractal is a
+rotating Julia set (`src/fractal.ts`) rendered with truecolor half-blocks.
 
 ## Setup
 
@@ -25,7 +27,7 @@ mise run test
 
 ```bash
 mise run start -- "Reply with exactly the word pong"
-# or
+bun run src/main.ts --demo-fractal
 bun run src/main.ts -m omp-gateway/openai-codex/gpt-5.6-luna --thinking low "hello"
 ```
 
@@ -38,5 +40,5 @@ models use OMP AuthStorage only.
 | --- | --- | --- | --- |
 | golden-project Copier fullstack | Bun CLI | not a product web app | 2026-08-22 |
 | Ink TUI | line-oriented ANSI + glow | stream/fade must stay testable without React | 2026-08-22 |
-| Charm Go imports | glow binary + in-repo spring | engine is Bun OMP | 2026-08-22 |
+| Charm Go imports | glow binary + in-repo spring/julia | engine is Bun OMP | 2026-08-22 |
 | Entire `{repo}-entire-history` | deferred | extra private repo not created this pass | 2026-08-22 |

@@ -5,12 +5,12 @@ import { join } from "node:path";
 import { appendTurn, listSessions } from "./sessions.ts";
 
 test("empty dir lists nothing", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "chatoy-"));
+  const dir = await mkdtemp(join(tmpdir(), "fractalglow-"));
   expect(await listSessions(dir)).toEqual([]);
 });
 
 test("appendTurn writes user and assistant records", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "chatoy-"));
+  const dir = await mkdtemp(join(tmpdir(), "fractalglow-"));
   const file = await appendTurn("demo", "hi", "pong", dir);
   const text = await Bun.file(file).text();
   expect(text).toContain('"role":"user"');

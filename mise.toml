@@ -1,4 +1,4 @@
-# Chatoy tool pins. Bun runs the CLI; glow renders settled markdown.
+# fractalglow tool pins. Bun runs the CLI; glow renders settled markdown.
 # Cross-reference: openspec/changes/initial-chatoy/design.md
 
 [tools]
@@ -15,7 +15,7 @@ description = "Run unit tests (fake engine, no live OMP)"
 run = "bun test"
 
 [tasks.start]
-description = "Run chatoy (usage: mise run start -- [flags] [prompt])"
+description = "Run fractalglow (usage: mise run start -- [flags] [prompt])"
 run = "bun run src/main.ts"
 
 [tasks.info]

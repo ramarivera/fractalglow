@@ -27,4 +27,4 @@
 
 - [ ] 5.1 Validate OpenSpec change
 - [ ] 5.2 Create bead epic/issues mapped to tasks
-- [ ] 5.3 Private GitHub repo `ramarivera/chatoy`
+- [ ] 5.3 Private GitHub repo `ramarivera/fractalglow`

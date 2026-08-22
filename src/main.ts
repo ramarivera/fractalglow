@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { helpText, parseArgs, ParseError } from "./cli.ts";
 import { FakeEngine } from "./engine-fake.ts";
+import { startFractalWait } from "./fractal.ts";
 import { GlowMarkdown, IdentityMarkdown } from "./markdown.ts";
 import { runChat } from "./run.ts";
 import { defaultDataDir, listSessions } from "./sessions.ts";
@@ -27,6 +28,15 @@ async function main(): Promise<void> {
     process.stdout.write(helpText());
     return;
   }
+  if (args.demoFractal) {
+    const wait = startFractalWait((text) => process.stdout.write(text), {
+      width: process.stdout.columns || 64,
+      rows: 8,
+    });
+    await Bun.sleep(1600);
+    wait.stop();
+    return;
+  }
   if (args.info) {
     const options = buildOmpSessionOptions({
       model: args.model,
@@ -47,7 +57,7 @@ async function main(): Promise<void> {
   }
 
   const engine =
-    process.env.CHATOY_ENGINE === "fake"
+    process.env.FRACTALGLOW_ENGINE === "fake" || process.env.CHATOY_ENGINE === "fake"
       ? new FakeEngine(["pong"])
       : await makeOmp();
   if (args.listModels) {
@@ -56,12 +66,22 @@ async function main(): Promise<void> {
     return;
   }
 
-  const markdown = process.env.CHATOY_MARKDOWN === "identity" ? new IdentityMarkdown() : new GlowMarkdown();
-  await runChat(args, engine, markdown, {
-    write: (text) => process.stdout.write(text),
-    width: process.stdout.columns || 80,
-    stdinText: await readStdin(),
-  }, defaultDataDir());
+  const markdown =
+    process.env.FRACTALGLOW_MARKDOWN === "identity" || process.env.CHATOY_MARKDOWN === "identity"
+      ? new IdentityMarkdown()
+      : new GlowMarkdown();
+  await runChat(
+    args,
+    engine,
+    markdown,
+    {
+      write: (text) => process.stdout.write(text),
+      width: process.stdout.columns || 80,
+      stdinText: await readStdin(),
+      animate: Boolean(process.stdout.isTTY),
+    },
+    defaultDataDir(),
+  );
 }
 
 async function makeOmp() {

@@ -1,6 +1,6 @@
 ## Purpose
 
-Defines the Chatoy command-line surface so it behaves like aichat for
+Defines the fractalglow command-line surface so it behaves like aichat for
 everyday one-shot and session chat without execute/RAG/serve modes.
 
 ## ADDED Requirements
@@ -13,7 +13,7 @@ The CLI SHALL accept positional prompt text plus: `--model`/`-m`,
 Unknown flags SHALL fail with a non-zero exit and a message on stderr.
 
 #### Scenario: one-shot prompt
-- **WHEN** the user runs `chatoy "hello"`
+- **WHEN** the user runs `fractalglow "hello"`
 - **THEN** the parser yields messages `["hello"]` and default model
   `omp-gateway/openai-codex/gpt-5.6-luna`
 

@@ -1,14 +1,14 @@
 ## Purpose
 
-Defines local Chatoy session files so conversations can be resumed
+Defines local fractalglow session files so conversations can be resumed
 without writing into OMP's own session directory.
 
 ## ADDED Requirements
 
 ### Requirement: Named JSONL sessions
 `--session <name>` SHALL append user and assistant turns to
-`$CHATOY_DATA_DIR/sessions/<name>.jsonl` (default data dir
-`~/.local/share/chatoy`). `--no-session` SHALL not write files.
+`$FRACTALGLOW_DATA_DIR/sessions/<name>.jsonl` (default data dir
+`~/.local/share/fractalglow`). `--no-session` SHALL not write files.
 
 #### Scenario: persist a turn
 - **WHEN** a session named `demo` completes a turn

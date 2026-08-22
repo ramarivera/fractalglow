@@ -33,7 +33,7 @@ test("code mode skips chips", async () => {
 });
 
 test("session persist", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "chatoy-"));
+  const dir = await mkdtemp(join(tmpdir(), "fractalglow-"));
   const result = await runChat(
     parseArgs(["-s", "demo", "hi"]),
     new FakeEngine(["pong"]),
@@ -45,7 +45,7 @@ test("session persist", async () => {
 });
 
 test("file attach is in the prompt path", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "chatoy-"));
+  const dir = await mkdtemp(join(tmpdir(), "fractalglow-"));
   const file = join(dir, "note.md");
   await writeFile(file, "secret-note");
   let seen = "";

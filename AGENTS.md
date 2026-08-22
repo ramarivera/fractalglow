@@ -132,7 +132,7 @@ bd prime                # Refresh Beads context
 - beads (`bd`) for issues. Run `bd prime` at session start. Epic per OpenSpec change, issue per task.
 - Linear integration: disabled.
 - Retrospective artifacts: none.
-- Tests: `mise run test` / `bun test`. Live OMP is opt-in (`CHATOY_ENGINE` unset).
+- Tests: `mise run test` / `bun test`. Live OMP is opt-in (`FRACTALGLOW_ENGINE` unset).
 
 ## Env & secrets (star-compass)
 

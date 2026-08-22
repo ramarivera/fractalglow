@@ -14,6 +14,7 @@ export type ParsedArgs = {
   listModels: boolean;
   listSessions: boolean;
   info: boolean;
+  demoFractal: boolean;
   messages: string[];
 };
 
@@ -43,6 +44,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     listModels: false,
     listSessions: false,
     info: false,
+    demoFractal: false,
     messages: [],
   };
 
@@ -74,6 +76,10 @@ export function parseArgs(argv: string[]): ParsedArgs {
     }
     if (arg === "--info") {
       result.info = true;
+      continue;
+    }
+    if (arg === "--demo-fractal") {
+      result.demoFractal = true;
       continue;
     }
     if (arg === "--session" || arg === "-s") {
@@ -118,10 +124,10 @@ export function joinPrompt(messages: string[], stdinText?: string): string {
 }
 
 export function helpText(): string {
-  return `chatoy — glamorous OMP-backed chat
+  return `fractalglow — glamorous OMP-backed chat
 
 Usage:
-  chatoy [flags] [prompt...]
+  fractalglow [flags] [prompt...]
 
 Flags:
   -m, --model <id>       Model (default: ${DEFAULT_MODEL})
@@ -135,6 +141,7 @@ Flags:
       --list-models      List OMP models and exit
       --list-sessions    List local sessions and exit
       --info             Print config and exit
+      --demo-fractal     Play a Julia-set wait animation and exit
   -h, --help             Show this help
 `;
 }

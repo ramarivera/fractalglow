@@ -1,6 +1,6 @@
 ## Purpose
 
-Defines the inference engine so Chatoy streams assistant text from a
+Defines the inference engine so fractalglow streams assistant text from a
 stripped OMP agent session while tests can substitute a fake engine.
 
 ## ADDED Requirements

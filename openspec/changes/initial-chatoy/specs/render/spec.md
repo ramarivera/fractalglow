@@ -6,13 +6,19 @@ that keys and mouse hits both activate.
 
 ## ADDED Requirements
 
-### Requirement: Rainbow the open line
-The renderer SHALL color the in-flight line with a truecolor hue cycle
-by column. It MUST NOT send the open line to glow.
+### Requirement: Fractal wait and live-line coloring
+While waiting for the first token on a TTY, the CLI SHALL animate a
+Julia-set half-block field. The in-flight line SHALL be colored by
+Julia iteration at that column, not a flat hue ramp. It MUST NOT send
+the open line to glow.
 
-#### Scenario: open line stays rainbow
+#### Scenario: open line stays fractal-colored
 - **WHEN** the engine emits `hel` with no newline
-- **THEN** output for that line is rainbow-styled `hel` and glow is not invoked
+- **THEN** output for that line is truecolor-styled `hel` and glow is not invoked
+
+#### Scenario: wait animation is Julia
+- **WHEN** a fractal wait frame is rendered at two different times
+- **THEN** the two frames differ and each has the requested row count
 
 ### Requirement: Fence-aware glow
 Glow SHALL run on the full finished assistant text at turn end. Glow

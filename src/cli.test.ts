@@ -24,3 +24,7 @@ test("join stdin", () => {
   expect(joinPrompt([], "explain this")).toBe("explain this");
   expect(joinPrompt(["hi"], "there")).toBe("hi there");
 });
+
+test("demo fractal flag", () => {
+  expect(parseArgs(["--demo-fractal"]).demoFractal).toBe(true);
+});
