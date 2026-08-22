@@ -1,14 +1,60 @@
 {
-  "name": "fractalglow",
+  "name": "@ramarivera/fractalglow",
   "version": "0.1.0",
-  "private": true,
+  "description": "Glamorous OMP-backed chat CLI. aichat-shaped, glow markdown, Julia wait.",
   "type": "module",
   "bin": {
-    "fractalglow": "./src/main.ts"
+    "fractalglow": "bin/fractalglow"
   },
+  "files": [
+    "bin",
+    "src",
+    "styles",
+    "README.md",
+    "LICENSE",
+    "!src/**/*.test.ts"
+  ],
   "scripts": {
     "start": "bun run src/main.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "pack:dry": "bun pm pack --dry-run"
+  },
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "packageManager": "bun@1.3.14",
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "keywords": [
+    "cli",
+    "llm",
+    "bun",
+    "aichat",
+    "glow",
+    "omp",
+    "chat"
+  ],
+  "author": {
+    "name": "Ramiro Rivera",
+    "url": "https://github.com/ramarivera"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ramarivera/fractalglow.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ramarivera/fractalglow/issues"
+  },
+  "homepage": "https://github.com/ramarivera/fractalglow#readme",
+  "publishConfig": {
+    "access": "public"
   },
   "dependencies": {
     "@oh-my-pi/pi-coding-agent": "17.4.2"

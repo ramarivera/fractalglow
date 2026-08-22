@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+
+resolve_dir() {
+  target=$1
+  while [ -L "$target" ]; do
+    dir=$(CDPATH= cd -- "$(dirname -- "$target")" && pwd)
+    link=$(ls -ld "$target")
+    link=${link#*" -> "}
+    case $link in
+      /*) target=$link ;;
+      *) target=$dir/$link ;;
+    esac
+  done
+  CDPATH= cd -- "$(dirname -- "$target")" && pwd
+}
+
+root=$(CDPATH= cd -- "$(resolve_dir "$0")/.." && pwd)
+
+bun_bin=${FRACTALGLOW_BUN:-}
+if [ -z "$bun_bin" ]; then
+  bun_bin=$(command -v bun 2>/dev/null || true)
+fi
+if [ -z "$bun_bin" ] && [ -x "${HOME:-}/.bun/bin/bun" ]; then
+  bun_bin=$HOME/.bun/bin/bun
+fi
+if [ -z "$bun_bin" ]; then
+  printf '%s\n' "fractalglow needs bun >= 1.3.14 on PATH. Install with: mise use -g bun   or https://bun.sh" >&2
+  exit 1
+fi
+
+exec "$bun_bin" "$root/src/main.ts" "$@"

@@ -4,3 +4,5 @@ node_modules/
 .dolt/
 .beads-credential-key
 .beads/proxieddb/
+*.tgz
+
